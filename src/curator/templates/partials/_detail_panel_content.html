@@ -33,6 +33,10 @@
                       list_edit_tabs:, curator/list_edit.py): a project's
                       Links, a record's Documents. Each gets a tab button
                       and a panel; shown only for a saved record.
+    - link_grid_tabs  (list, optional) — checked link-grid tab definitions
+                      (curator.yaml link_grid_tabs:, curator/link_grid.py):
+                      a search's Records. Same tab-button-and-panel shape,
+                      saved records only.
     - search_summary  (dict, optional) — searches only: how the summary line
                       at the top of Details is built (curator.yaml
                       seanchai: search_summary); omitted = no summary line
@@ -45,6 +49,7 @@
 {% set record = record|default({}) %}
 {% set actions = actions|default([]) %}
 {% set list_edit_tabs = list_edit_tabs|default([]) %}
+{% set link_grid_tabs = link_grid_tabs|default([]) %}
 {% set search_summary = search_summary|default({}) %}
 {% set tab_panes = tab_panes|default([]) %}
 
@@ -73,6 +78,9 @@
      child items to until it is saved #}
   {% if record_id %}
     {% for tab in list_edit_tabs %}
+      <button class="detail-tab-button" data-tab="{{ tab.id }}">{{ tab.label }}</button>
+    {% endfor %}
+    {% for tab in link_grid_tabs %}
       <button class="detail-tab-button" data-tab="{{ tab.id }}">{{ tab.label }}</button>
     {% endfor %}
   {% endif %}
@@ -219,6 +227,20 @@
     {% for tab in list_edit_tabs %}
   <div class="detail-tab-panel detail-tab-fill" data-tab="{{ tab.id }}">
     {% include "partials/_list_edit_widget.html" %}
+  </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- ===== LINK-GRID TABS (searches: Records) ===== -->
+  {#
+    One sortable grid per definition in curator.yaml's link_grid_tabs (see
+    curator/link_grid.py). Footer Save and New keep acting on the main form.
+    Only rendered for a saved record: a new one has no id to link from.
+  #}
+  {% if record_id %}
+    {% for tab in link_grid_tabs %}
+  <div class="detail-tab-panel detail-tab-fill" data-tab="{{ tab.id }}">
+    {% include "partials/_link_grid.html" %}
   </div>
     {% endfor %}
   {% endif %}

@@ -191,6 +191,54 @@ list_edit_tabs:
           open: "url"
           open_title: "Open the link in a new tab"
 
+# Link-grid tabs: a detail-panel tab showing a sortable grid of the items
+# linked to the record (a search's Records). Add links by typing in the
+# picker, edit a link's note in its cell, remove a link with the x button,
+# double-click a row to open the linked item. Read by curator/link_grid.py;
+# drawn by templates/partials/_link_grid.html and static/js/link-grid.js.
+#
+#   link_key         payload key that carries the chosen item's id
+#   picker_url       JSON list of every item that can be linked
+#   picker_list_key  key holding that list when the response is an object
+#   picker_id_field  field of a picker item that is its id
+#   picker_fields    fields shown (and searched) in the picker, in order
+#   linked_id_field  field of a grid row that holds the linked item's id,
+#                    used to hide items already linked from the picker
+#   open_entity / open_id_field   what a double-click opens
+#   note_field       column edited in place (omit for none)
+#   columns          grid columns: field, title, and optional width / grow
+#
+# In ~/.config/curator/curator.yaml, entities merge but a tab list replaces
+# the shipped one for that entity, so copy every tab you want to keep.
+link_grid_tabs:
+  searches:
+    - id: "records"
+      label: "Records"
+      noun: "record"
+      parent_key: "search_id"
+      link_key: "record_id"
+      list_url: "/seanchai/searches/{parent_id}/records"
+      save_new_url: "/seanchai/search_records/save"
+      save_url: "/seanchai/search_records/{id}/save"
+      delete_url: "/seanchai/search_records/{id}"
+      picker_url: "/seanchai/records"
+      picker_list_key: "records"
+      picker_id_field: "id"
+      picker_fields: ["record_id", "subject", "year", "county"]
+      linked_id_field: "record_pk"
+      open_entity: "records"
+      open_id_field: "record_pk"
+      note_field: "notes"
+      empty_text: "No records linked yet. Type above to add one."
+      columns:
+        - {field: "record_id", title: "Record", width: 100}
+        - {field: "type_code", title: "Type", width: 70}
+        - {field: "subject", title: "Subject", grow: 3}
+        - {field: "year", title: "Year", width: 90}
+        - {field: "county", title: "County", width: 130}
+        - {field: "status", title: "Status", width: 120}
+        - {field: "notes", title: "Note", grow: 2}
+
 plugin:
   name: "The Curator"
   version: "0.2.0"

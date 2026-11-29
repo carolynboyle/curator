@@ -22,6 +22,7 @@ from types import SimpleNamespace
 import yaml
 from jinja2 import Environment, FileSystemLoader
 
+from curator.link_grid import link_grid_tabs_for
 from curator.list_edit import list_edit_tabs_for
 
 TEMPLATES_DIR = Path(__file__).parents[2] / "src" / "curator" / "templates"
@@ -42,6 +43,11 @@ def _shipped_tabs(entity):
     )
 
 
+def _shipped_link_grid_tabs(entity):
+    """The link-grid tabs curator.yaml ships for an entity, checked."""
+    return link_grid_tabs_for(entity, _CONFIG["link_grid_tabs"])
+
+
 def _field(name, label, field_type="text", **extra):
     return SimpleNamespace(
         name=name, label=label, field_type=field_type, required=False,
@@ -58,6 +64,7 @@ NOTES_PANE = {"label": "Notes", "slug": "notes", "fields": [NOTES]}
 def _render(entity="records", record_id="7", tab_panes=None, **extra):
     template = env.get_template("partials/_detail_panel_content.html")
     extra.setdefault("list_edit_tabs", _shipped_tabs(entity))
+    extra.setdefault("link_grid_tabs", _shipped_link_grid_tabs(entity))
     return template.render(
         entity=entity,
         record_id=record_id,
@@ -120,13 +127,56 @@ class TestSearchesNotesTab:
     def test_search_panel_gets_a_notes_tab_and_no_documents_tab(self):
         html = _render(entity="searches", tab_panes=[NOTES_PANE])
 
-        assert _tab_buttons(html) == ["details", "notes"]
+        assert _tab_buttons(html) == ["details", "notes", "records"]
         assert 'data-tab="documents"' not in html
 
     def test_search_notes_panel_fills_the_pane(self):
         html = _render(entity="searches", tab_panes=[NOTES_PANE])
 
         assert 'class="detail-tab-panel detail-tab-fill" data-tab="notes"' in html
+
+
+class TestSearchRecordsTab:
+    def test_saved_search_gets_a_records_tab_after_notes(self):
+        html = _render(entity="searches", tab_panes=[NOTES_PANE])
+
+        assert _tab_buttons(html) == ["details", "notes", "records"]
+
+    def test_records_panel_fills_the_pane_and_holds_a_link_grid(self):
+        html = _render(entity="searches", tab_panes=[NOTES_PANE])
+
+        panel = html[html.index('class="detail-tab-panel detail-tab-fill" data-tab="records"'):]
+        assert 'class="lg-widget"' in panel
+        assert 'class="lg-grid"' in panel
+        assert 'class="lg-picker-input"' in panel
+        assert 'class="lg-add-btn"' in panel
+
+    def test_widget_id_carries_the_search_id(self):
+        html = _render(entity="searches", record_id="42")
+
+        assert 'id="lg-records-42"' in html
+        assert 'data-parent-id="42"' in html
+
+    def test_definition_carries_urls_columns_and_picker_settings(self):
+        html = _render(entity="searches")
+
+        definition = json.loads(re.search(r"data-definition='([^']*)'", html).group(1))
+        assert definition["parent_key"] == "search_id"
+        assert definition["link_key"] == "record_id"
+        assert definition["list_url"] == "/seanchai/searches/{parent_id}/records"
+        assert definition["save_new_url"] == "/seanchai/search_records/save"
+        assert definition["picker_url"] == "/seanchai/records"
+        assert [c["field"] for c in definition["columns"]][0] == "record_id"
+
+    def test_new_search_has_no_records_tab(self):
+        html = _render(entity="searches", record_id="")
+
+        assert "records" not in _tab_buttons(html)
+        assert "lg-widget" not in html
+
+    def test_other_entities_get_no_link_grid(self):
+        assert "lg-widget" not in _render(entity="records")
+        assert "lg-widget" not in _render(entity="projects")
 
 
 SUMMARY_CONFIG = {

@@ -1,0 +1,36 @@
+{#
+  Link-grid widget — one tab of a detail panel: a sortable grid of the items
+  linked to this record (a search's Records), with a type-ahead picker above it
+  to add a link. Drawn from one definition in curator.yaml's link_grid_tabs
+  (see curator/link_grid.py) and driven by static/js/link-grid.js.
+
+  Expects (from the including template):
+    tab        — the checked definition dict
+    record_id  — the parent's id (the search)
+
+  The whole definition travels as JSON in data-definition, in a single-quoted
+  attribute: tojson escapes ' < > & so it cannot end the attribute.
+#}
+<div class="lg-widget" id="lg-{{ tab.id }}-{{ record_id }}"
+     data-parent-id="{{ record_id }}"
+     data-definition='{{ tab|tojson }}'>
+  <div class="lg-header">{{ tab.label }} <span class="lg-count"></span></div>
+  <div class="lg-add">
+    <div class="lg-picker">
+      <input type="search" class="lg-picker-input"
+             placeholder="Add {{ tab.noun }}: type an ID or part of the subject"
+             aria-label="Add {{ tab.noun }}" autocomplete="off"
+             role="combobox" aria-expanded="false" aria-autocomplete="list">
+      <ul class="lg-picker-list" role="listbox" hidden></ul>
+    </div>
+    <input type="text" class="lg-note-input" placeholder="Note (optional)"
+           aria-label="Note for the new {{ tab.noun }}" autocomplete="off">
+    <button type="button" class="lg-add-btn" disabled>Add</button>
+  </div>
+  <div class="lg-message" role="status" hidden></div>
+  <div class="lg-grid"></div>
+</div>
+
+<script type="module">
+  window.initLinkGrid?.(document.getElementById('lg-{{ tab.id }}-{{ record_id }}'));
+</script>

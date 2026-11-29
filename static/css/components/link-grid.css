@@ -1,0 +1,146 @@
+/* =========================================================================
+   Link-grid widget (link-grid.js)
+
+   One tab of a detail panel: a type-ahead picker and note box above a
+   sortable Tabulator grid of the items linked to the record (a search's
+   Records). The grid itself is styled by tabulator-overrides.css; this file
+   only lays out the widget around it.
+
+   Colours come from theme variables only (see docs/roadmap/TODO_THEMING.md).
+   ========================================================================= */
+
+.lg-widget {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lg-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-light);
+}
+
+.lg-count {
+  font-weight: 400;
+}
+
+/* ── Add row: picker, note, button ── */
+
+.lg-add {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.lg-picker {
+  position: relative;
+  flex: 2 1 0;
+  min-width: 0;
+}
+
+.lg-picker-input,
+.lg-note-input {
+  width: 100%;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-input-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+.lg-note-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lg-picker-input:focus,
+.lg-note-input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.lg-picker-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow-y: auto;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.lg-picker-list li {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--color-input-text);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+
+.lg-picker-list li.lg-picker-active {
+  border-left-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.lg-add-btn {
+  height: 1.75rem;
+  padding: 0 0.9rem;
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lg-add-btn:disabled {
+  color: var(--color-text-light);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+/* ── Message line (errors such as "already linked") ── */
+
+.lg-message {
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
+
+/* ── Grid cells ── */
+
+.lg-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lg-remove-btn {
+  padding: 0 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--color-text-light);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.lg-remove-btn:hover,
+.lg-remove-btn:focus-visible {
+  color: var(--color-danger);
+}

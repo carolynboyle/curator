@@ -24,6 +24,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from dbkit.connection import AsyncDBConnection
 from curator.formkit import FormActions
+from curator.link_grid import link_grid_tabs_for
 from curator.list_edit import list_edit_tabs_for
 from curator.web.deps import get_config, get_db
 from curator.web.routes.contacts import _fetch_contact_for_display
@@ -87,6 +88,7 @@ def _render_panel_content(
         config.get_section("list_edit_tabs"),
         lambda dotted: config.get(*dotted.split(".", 1)),
     )
+    link_grid_tabs = link_grid_tabs_for(entity, config.get_section("link_grid_tabs"))
 
     return HTMLResponse(
         template.render(
@@ -99,6 +101,7 @@ def _render_panel_content(
             layout=kit.layout,
             options=kit.options,
             list_edit_tabs=list_edit_tabs,
+            link_grid_tabs=link_grid_tabs,
             search_summary=seanchai_cfg.get("search_summary") or {},
             actions=detail_panel_actions["actions"],
             container_class=detail_panel_actions["container_class"],
