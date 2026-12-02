@@ -55,7 +55,7 @@ DETAILS_TAB_LABEL = "Details"
 # Layout hints fieldkit keeps in FieldKit.layout that stay on the control.
 # "tab" is not one of them: it decides which tab holds the control, so the
 # export expresses it by putting the control in that tab's list.
-_CONTROL_LAYOUT_KEYS = ("rows", "maxlength", "row", "flex")
+CONTROL_LAYOUT_KEYS = ("rows", "maxlength", "row", "flex")
 
 # Where each kind of child tab is configured in curator.yaml, in the order the
 # panel template renders them.
@@ -197,7 +197,7 @@ class FormDefExporter:
 
         hints = self._kit.layout.get(fielddef.name, {})
         control.update(
-            {key: hints[key] for key in _CONTROL_LAYOUT_KEYS if key in hints}
+            {key: hints[key] for key in CONTROL_LAYOUT_KEYS if key in hints}
         )
         return control
 

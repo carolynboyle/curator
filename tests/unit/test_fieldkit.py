@@ -31,7 +31,7 @@ def _mock_db(columns: list[dict], lookups: Optional[dict] = None):
     get_lookup() calls, branching on which SQL was actually passed in
     rather than returning a single fixed value regardless of the call
     — a plain return_value mock can't distinguish the two calls and
-    would silently mask a broken _validate_sources implementation.
+    would silently mask a broken validate_sources implementation.
 
     Args:
         columns: Column list returned for any get_field_schema call.
@@ -279,9 +279,9 @@ class TestLoadOptions:
 
         await FieldKit.create(db, "projects.v_project_detail", overrides_path)
 
-        # _validate_sources calls get_lookup once per field (2 calls),
-        # _load_options deduplicates by source (1 more call) -> 3 total,
-        # not 4. This asserts the dedup in _load_options specifically,
+        # validate_sources calls get_lookup once per field (2 calls),
+        # load_options deduplicates by source (1 more call) -> 3 total,
+        # not 4. This asserts the dedup in load_options specifically,
         # not the (separately accepted) redundancy between the two
         # methods described in this changedoc's header.
         assert call_count["n"] == 3

@@ -82,13 +82,12 @@ _USER_CONFIG_DIR = Path.home() / ".config" / "curator"
 _USER_OVERRIDES = _USER_CONFIG_DIR / "fieldkit_overrides.yaml"
 
 
-class FieldKit:  # pylint: disable=too-few-public-methods
-    # Pylint only counts create() as public — every other method is
-    # an intentional _-prefixed internal helper (_fetch_schema,
-    # _load_overrides, _read_yaml, _build_field, _default_label).
-    # Same shape as FormAction/FormActions in formkit.py: a class with
-    # one real public entry point and several private steps behind it
-    # is correct here, not a gap to restructure around.
+class FieldKit:
+    # create() is the one public entry point for building a kit from the
+    # database. fetch_schema, validate_sources and load_options are public
+    # only so curator.formload can reuse them for forms defined in an
+    # explicit file; the other helpers (_load_overrides, _read_yaml,
+    # _build_field, _default_label) stay private.
     """
     A built list of FieldDef objects for one entity's detail view.
 
@@ -186,7 +185,7 @@ class FieldKit:  # pylint: disable=too-few-public-methods
                               integer column has no matching override,
                               or any declared source doesn't resolve.
         """
-        columns = await cls._fetch_schema(db, view_name)
+        columns = await cls.fetch_schema(db, view_name)
         if not columns:
             raise FieldSchemaError(
                 f"api.get_field_schema('{view_name}') returned no "
@@ -203,8 +202,8 @@ class FieldKit:  # pylint: disable=too-few-public-methods
             if column["name"] != "id"
         ]
 
-        await cls._validate_sources(db, view_name, fields)
-        options = await cls._load_options(db, fields)
+        await cls.validate_sources(db, view_name, fields)
+        options = await cls.load_options(db, fields)
 
         field_names = {field.name for field in fields}
         layout = {
@@ -218,7 +217,7 @@ class FieldKit:  # pylint: disable=too-few-public-methods
     # -- Internal ---------------------------------------------------------
 
     @staticmethod
-    async def _fetch_schema(db: AsyncDBConnection, view_name: str) -> list:
+    async def fetch_schema(db: AsyncDBConnection, view_name: str) -> list:
         """Call api.get_field_schema() and return the column list."""
         result = await _fetch_json_scalar(
             db, "SELECT api.get_field_schema(%s)", (view_name,)
@@ -310,7 +309,7 @@ class FieldKit:  # pylint: disable=too-few-public-methods
         )
 
     @staticmethod
-    async def _validate_sources(
+    async def validate_sources(
         db: AsyncDBConnection, view_name: str, fields: list[FieldDef]
     ) -> None:
         """
@@ -354,13 +353,13 @@ class FieldKit:  # pylint: disable=too-few-public-methods
                 )
 
     @staticmethod
-    async def _load_options(
+    async def load_options(
         db: AsyncDBConnection, fields: list[FieldDef]
     ) -> dict:
         """
         Fetch and cache select-field options, keyed by source name.
 
-        Called after _validate_sources, which already confirmed every
+        Called after validate_sources, which already confirmed every
         declared source resolves to something non-empty — this collects
         those results once at startup so the render step never needs
         its own get_lookup() call per request.
