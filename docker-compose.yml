@@ -49,6 +49,8 @@ services:
     volumes:
       - ./src:/app/src
       - ./tests:/app/tests
+      - ./scripts:/app/scripts
+      - ./.pylintrc:/app/.pylintrc:ro
 
 volumes:
   db_data:
