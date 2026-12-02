@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from dbkit.connection import AsyncDBConnection
-from curator.web.fieldkit import FieldKit
+from curator.formload import build_fieldkit
 from curator.web.middleware import SessionMiddleware
 
 
@@ -48,15 +48,20 @@ async def lifespan(_app: FastAPI):
     Opens its own connection — this runs outside any request context, so
     the per-request get_db dependency isn't available here.
 
-    Deliberately does NOT catch FieldSchemaError. A misconfigured view or
-    a *_id/integer column with no override entry must crash uvicorn
-    immediately, not surface later as a broken form in front of Felipe.
-    See fieldkit.py and curator/exceptions.py's FieldSchemaError
-    docstring for the full reasoning.
+    Each entity's kit comes from its explicit form file when it has one
+    (curator/data/forms/<entity>.yaml, see formload.py), otherwise from
+    the database view and fieldkit_overrides.yaml (fieldkit.py).
+
+    Deliberately does NOT catch FieldSchemaError or ConfigError. A
+    misconfigured view, a *_id/integer column with no override entry, or a
+    malformed form file must crash uvicorn immediately, not surface later
+    as a broken form in front of Felipe. See fieldkit.py and
+    curator/exceptions.py's FieldSchemaError docstring for the full
+    reasoning.
     """
     async with AsyncDBConnection() as db:
         _app.state.fieldkit = {
-            entity: await FieldKit.create(db, view_name)
+            entity: await build_fieldkit(db, entity, view_name)
             for entity, view_name in _FIELDKIT_VIEWS.items()
         }
     yield
