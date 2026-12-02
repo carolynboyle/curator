@@ -12,13 +12,10 @@ Safe to run multiple times — checks for existing data before inserting.
 
 import asyncio
 import random
-import sys
-from pathlib import Path
 
-from faker import Faker
-
-# Add project root to path so curator imports work
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Faker is a development-only dependency, installed by hand
+# (pip install faker); it is not in pyproject.toml or the test image.
+from faker import Faker  # pylint: disable=import-error
 
 from dbkit.connection import AsyncDBConnection
 

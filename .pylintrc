@@ -66,10 +66,6 @@ ignore-patterns=^\.#
 # Unix pattern matching.
 ignored-modules=
 
-# Python code to execute, usually for sys.path manipulation such as
-# pygtk.require().
-init-hook='import sys; sys.path.insert(0, ".venv/lib/python3.13/site-packages")'
-
 # Use multiple processes to speed up Pylint. Specifying 0 will auto-detect the
 # number of processors available to use, and will cap the count on Windows to
 # avoid hangs.

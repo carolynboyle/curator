@@ -37,38 +37,45 @@ REQUIRED_COLUMN_KEYS = ("field", "title")
 _log = logging.getLogger(__name__)
 
 
-def _resolve_tab(tab: Any) -> Optional[dict]:
-    """Return a checked copy of one tab definition, or None to reject it."""
-    if not isinstance(tab, dict):
-        _log.warning("Ignoring link-grid tab that is not a mapping: %r", tab)
-        return None
+def _structure_problem(tab: dict) -> Optional[str]:
+    """Why a tab's required keys or columns are unusable, or None when fine."""
     missing = [key for key in REQUIRED_TAB_KEYS if not tab.get(key)]
     if missing:
-        _log.warning("Ignoring link-grid tab %r: missing %s", tab.get("id"), ", ".join(missing))
-        return None
+        return f"missing {', '.join(missing)}"
 
     columns = tab["columns"]
     if not isinstance(columns, list) or not all(
         isinstance(c, dict) and all(c.get(k) for k in REQUIRED_COLUMN_KEYS)
         for c in columns
     ):
-        _log.warning("Ignoring link-grid tab %r: columns need a field and a title", tab["id"])
-        return None
+        return "columns need a field and a title"
     fields = [c["field"] for c in columns]
     if len(set(fields)) != len(fields):
-        _log.warning("Ignoring link-grid tab %r: duplicate column fields", tab["id"])
-        return None
+        return "duplicate column fields"
+    return None
+
+
+def _reference_problem(tab: dict) -> Optional[str]:
+    """Why a tab's references to its columns and picker are unusable, or None."""
+    fields = [c["field"] for c in tab["columns"]]
     if tab.get("note_field") and tab["note_field"] not in fields:
-        _log.warning("Ignoring link-grid tab %r: note_field is not a column", tab["id"])
-        return None
-
+        return "note_field is not a column"
     if not isinstance(tab["picker_fields"], list):
-        _log.warning("Ignoring link-grid tab %r: picker_fields must be a list", tab["id"])
-        return None
+        return "picker_fields must be a list"
     if tab.get("open_entity") and not tab.get("open_id_field"):
-        _log.warning("Ignoring link-grid tab %r: open_entity needs open_id_field", tab["id"])
-        return None
+        return "open_entity needs open_id_field"
+    return None
 
+
+def _resolve_tab(tab: Any) -> Optional[dict]:
+    """Return a checked copy of one tab definition, or None to reject it."""
+    if not isinstance(tab, dict):
+        _log.warning("Ignoring link-grid tab that is not a mapping: %r", tab)
+        return None
+    problem = _structure_problem(tab) or _reference_problem(tab)
+    if problem:
+        _log.warning("Ignoring link-grid tab %r: %s", tab.get("id"), problem)
+        return None
     return dict(tab)
 
 

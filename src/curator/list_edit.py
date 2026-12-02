@@ -106,7 +106,9 @@ def _resolve_tab(tab: Any, lookup: Callable[[str], Any]) -> Optional[dict]:
 
     resolved = dict(tab)
     resolved["fields"] = fields
-    resolved["repo_base"] = str(lookup(tab["repo_base_from"]) or "") if tab.get("repo_base_from") else ""
+    resolved["repo_base"] = (
+        str(lookup(tab["repo_base_from"]) or "") if tab.get("repo_base_from") else ""
+    )
     return resolved
 
 

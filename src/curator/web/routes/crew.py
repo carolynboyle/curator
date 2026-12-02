@@ -121,6 +121,31 @@ async def run_query(
 
 # -- Dashboard ----------------------------------------------------------------
 
+async def _fetch_crew_role_id(db: AsyncDBConnection, role: str):
+    """Return the id of a crew role, or None when no such role exists."""
+    rows = await db.fetch_all(
+        "SELECT id FROM identity.crew_role WHERE name = %s", (role,)
+    )
+    return rows[0]["id"] if rows else None
+
+
+async def _fetch_research_lookups(db: AsyncDBConnection, role: str) -> dict:
+    """Return the record type and status lookups for the Seanchaí's Records grid.
+
+    Other roles get empty lists, so the template always has both keys.
+    """
+    if role != "seanchai":
+        return {"record_types": [], "record_statuses": []}
+    record_types = await _fetch_json_scalar(db, "SELECT api.list_record_types()", ())
+    record_statuses = await _fetch_json_scalar(
+        db, "SELECT api.list_record_statuses()", ()
+    )
+    return {
+        "record_types": record_types or [],
+        "record_statuses": record_statuses or [],
+    }
+
+
 async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     role: str,
     role_meta: dict,
@@ -151,20 +176,10 @@ async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too
 
     # The role's own id — new projects created on this dashboard belong to
     # it (window.newRecordDefaults in crew.html).
-    role_rows = await db.fetch_all(
-        "SELECT id FROM identity.crew_role WHERE name = %s", (role,)
-    )
-    crew_role_id = role_rows[0]["id"] if role_rows else None
+    crew_role_id = await _fetch_crew_role_id(db, role)
 
     # Research-ledger lookups for the Seanchaí's Records grid
-    if role == "seanchai":
-        record_types = await _fetch_json_scalar(db, "SELECT api.list_record_types()", ())
-        record_statuses = await _fetch_json_scalar(
-            db, "SELECT api.list_record_statuses()", ()
-        )
-    else:
-        record_types = []
-        record_statuses = []
+    research = await _fetch_research_lookups(db, role)
 
     # Crew illustration; falls back to the Curator's until the role has one
     hero_image = f"{role}.png" if (_IMG_DIR / f"{role}.png").exists() else "curator.png"
@@ -185,8 +200,7 @@ async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too
         "role_title": role_meta["title"] if role_meta else role.title(),
         "crew_role_id": crew_role_id,
         "hero_image": hero_image,
-        "record_types": record_types or [],
-        "record_statuses": record_statuses or [],
+        **research,
         "theme": config.get("ui", "theme"),
         "records": records,
         "search": search,

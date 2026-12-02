@@ -123,3 +123,65 @@ class TestFetchJsonScalar:
 
         assert result == record
          
+
+class TestRejectionResponse:
+    """rejection_response() turns a failed proc envelope into the JSON a
+    rejected save returns: HTTP 200 with success false."""
+
+    def test_carries_message_and_data_with_success_false(self):
+        response = deps.rejection_response(
+            {"success": False, "message": "Name is required", "data": {"field": "name"}}
+        )
+
+        assert response.status_code == 200
+        assert json.loads(response.body) == {
+            "success": False,
+            "message": "Name is required",
+            "data": {"field": "name"},
+        }
+
+    def test_missing_message_and_data_become_null(self):
+        response = deps.rejection_response({"success": False})
+
+        assert json.loads(response.body) == {
+            "success": False, "message": None, "data": None,
+        }
+
+
+class TestCallProcAndReturnData:
+    """call_proc_and_return_data() is the save pattern for child items whose
+    proc hands the saved row back in its envelope."""
+
+    @pytest.mark.asyncio
+    async def test_success_returns_the_saved_item_flat(self):
+        db = make_mock_db_for_proc(
+            {"success": True, "message": None, "data": {"id": 7, "title": "Part 1"}}
+        )
+
+        response = await deps.call_proc_and_return_data(
+            db, "SELECT api.save_thing(%s)", ("{}",)
+        )
+
+        assert json.loads(response.body) == {"id": 7, "title": "Part 1"}
+
+    @pytest.mark.asyncio
+    async def test_rejection_is_forwarded_as_an_envelope(self):
+        db = make_mock_db_for_proc(
+            {"success": False, "message": "Not allowed", "data": None}
+        )
+
+        response = await deps.call_proc_and_return_data(
+            db, "SELECT api.save_thing(%s)", ("{}",)
+        )
+
+        assert json.loads(response.body) == {
+            "success": False, "message": "Not allowed", "data": None,
+        }
+
+    @pytest.mark.asyncio
+    async def test_the_proc_is_called_with_the_given_sql_and_params(self):
+        db = make_mock_db_for_proc({"success": True, "data": {"id": 1}})
+
+        await deps.call_proc_and_return_data(db, "SELECT api.save_thing(%s)", ("x",))
+
+        db.fetch_one.assert_awaited_once_with("SELECT api.save_thing(%s)", ("x",))

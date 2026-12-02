@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse
 from dbkit.connection import AsyncDBConnection
 from curator.web.deps import (
     _fetch_json_scalar,
-    call_proc,
+    call_proc_and_return_data,
     delete_via_proc,
     get_db,
     get_user_id,
@@ -55,18 +55,11 @@ def _require_search_and_record(body: dict):
 
 async def _save(db: AsyncDBConnection, request: Request, payload: dict) -> JSONResponse:
     """Call api.save_search_record and return the link, or the rejection."""
-    envelope = await call_proc(
+    return await call_proc_and_return_data(
         db,
         "SELECT api.save_search_record(%s::jsonb, %s)",
         (json.dumps(payload), get_user_id(request)),
     )
-    if not envelope.get("success"):
-        return JSONResponse({
-            "success": False,
-            "message": envelope.get("message"),
-            "data": envelope.get("data"),
-        })
-    return JSONResponse(dict(envelope["data"]))
 
 
 @router.get("/seanchai/searches/{search_id}/records")

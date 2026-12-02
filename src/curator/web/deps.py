@@ -153,6 +153,39 @@ async def call_proc(db: AsyncDBConnection, sql: str, params: tuple) -> dict:
     return await _fetch_json_scalar(db, sql, params)
 
 
+def rejection_response(envelope: dict) -> JSONResponse:
+    """Return a proc's rejection envelope as the JSON the front end expects.
+
+    HTTP 200 with {"success": false, "message": ..., "data": ...} — the
+    contract every save route follows (a rejected save is not an HTTP error).
+    """
+    return JSONResponse({
+        "success": False,
+        "message": envelope.get("message"),
+        "data": envelope.get("data"),
+    })
+
+
+async def call_proc_and_return_data(
+    db: AsyncDBConnection, proc_sql: str, proc_params: tuple
+) -> JSONResponse:
+    """Call a save proc and return the saved item it hands back.
+
+    For child-item saves (a record's part, a search's linked record) whose
+    proc returns the saved row in its envelope's "data", so no re-fetch is
+    needed.
+
+    Returns:
+        JSONResponse — the proc's rejection envelope (see
+        rejection_response), or the flat saved item with no "success" key,
+        the same shape call_proc_and_refetch returns.
+    """
+    envelope = await call_proc(db, proc_sql, proc_params)
+    if not envelope.get("success"):
+        return rejection_response(envelope)
+    return JSONResponse(dict(envelope["data"]))
+
+
 async def call_proc_and_refetch(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     db: AsyncDBConnection,
     proc_sql: str,
@@ -200,11 +233,7 @@ async def call_proc_and_refetch(  # pylint: disable=too-many-arguments,too-many-
     envelope = await call_proc(db, proc_sql, proc_params)
 
     if not envelope.get("success"):
-        return JSONResponse({
-            "success": False,
-            "message": envelope.get("message"),
-            "data": envelope.get("data"),
-        })
+        return rejection_response(envelope)
 
     record_id = entity_id if entity_id is not None else envelope["data"]["id"]
     record = await fetch_fn(db, record_id)
