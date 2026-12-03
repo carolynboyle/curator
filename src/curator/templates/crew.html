@@ -60,14 +60,31 @@
         projects: { crew_role_id: {{ crew_role_id | tojson }} },
     };
 
-    // Tab switching
+    // Tab switching. The open tab is kept in the URL (?tab=records) so a
+    // copied link reopens it. replaceState: Back leaves the page.
+    function showTab(btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        btn.classList.add('active');
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', function () {
-            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(this.dataset.tab).classList.add('active');
-            this.classList.add('active');
+            showTab(this);
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', this.dataset.tab.replace(/^tab-/, ''));
+            history.replaceState(history.state, '', url);
         });
+    });
+
+    // Open the tab named in the URL; missing or unknown leaves the first one.
+    // Runs after the grids are set up, so they see the same click a user makes.
+    window.addEventListener('load', () => {
+        const wanted = new URLSearchParams(window.location.search).get('tab');
+        const btn = [...document.querySelectorAll('.tab-btn')]
+            .find(b => b.dataset.tab === `tab-${wanted}`);
+        if (btn) btn.click();
     });
 </script>
 {% endblock %}

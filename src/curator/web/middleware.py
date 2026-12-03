@@ -24,6 +24,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse
 
 from curator.web.deps import get_db_direct
+from curator.web.next_url import login_url
 
 # Paths that never require authentication
 PUBLIC_PATHS = {"/auth/login", "/auth/logout", "/health"}
@@ -52,10 +53,18 @@ class SessionMiddleware(BaseHTTPMiddleware):  # pylint: disable=too-few-public-m
             request.state.user = None
             return await call_next(request)
 
+        # Where to send an unauthenticated visitor; remembers the page asked for
+        login = login_url(
+            request.method,
+            request.headers.get("accept", ""),
+            path,
+            request.url.query,
+        )
+
         # Read session token from cookie
         token = request.cookies.get(COOKIE_NAME)
         if not token:
-            return RedirectResponse(url="/auth/login", status_code=302)
+            return RedirectResponse(url=login, status_code=302)
 
         # Validate session against the database
         try:
@@ -67,7 +76,7 @@ class SessionMiddleware(BaseHTTPMiddleware):  # pylint: disable=too-few-public-m
             await db.__aexit__(None, None, None)
 
             if result is None:
-                return RedirectResponse(url="/auth/login", status_code=302)
+                return RedirectResponse(url=login, status_code=302)
 
             # fetch_one returns a dict; the proc result is under the function name key
             envelope = list(result.values())[0]
@@ -75,7 +84,7 @@ class SessionMiddleware(BaseHTTPMiddleware):  # pylint: disable=too-few-public-m
                 envelope = json.loads(envelope)
 
             if not envelope.get("success"):
-                response = RedirectResponse(url="/auth/login", status_code=302)
+                response = RedirectResponse(url=login, status_code=302)
                 response.delete_cookie(COOKIE_NAME)
                 return response
 
@@ -85,6 +94,6 @@ class SessionMiddleware(BaseHTTPMiddleware):  # pylint: disable=too-few-public-m
         except Exception as exc:  # pylint: disable=broad-except
             # Log and fail safe — never crash on auth middleware error
             logging.getLogger(__name__).error("Session middleware error: %s", exc)
-            return RedirectResponse(url="/auth/login", status_code=302)
+            return RedirectResponse(url=login, status_code=302)
 
         return await call_next(request)
