@@ -13,9 +13,9 @@ Safe to run multiple times — checks for existing data before inserting.
 import asyncio
 import random
 
-# Faker is a development-only dependency, installed by hand
-# (pip install faker); it is not in pyproject.toml or the test image.
-from faker import Faker  # pylint: disable=import-error
+# Faker comes from the test and dev extras in pyproject.toml, so it is in the
+# test image and pylint can check this script.
+from faker import Faker
 
 from dbkit.connection import AsyncDBConnection
 

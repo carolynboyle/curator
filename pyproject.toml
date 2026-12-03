@@ -40,6 +40,7 @@ test = [
     "python-dotenv",
     "httpx",
     "pylint",
+    "faker",
 ]
 dev = [
     "pytest",
@@ -47,4 +48,5 @@ dev = [
     "python-dotenv",
     "httpx",
     "pylint",
+    "faker",
 ]
