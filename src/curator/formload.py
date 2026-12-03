@@ -61,6 +61,7 @@ class FormParts(NamedTuple):
     view_name: str
     fields: list[FieldDef]
     layout: dict
+    title: Optional[str] = None
 
 
 def form_file_path(
@@ -146,7 +147,7 @@ def parse_definition(data: dict, entity: str, origin: str) -> FormParts:
             if hints:
                 layout[field.name] = hints
 
-    return FormParts(view_name, fields, layout)
+    return FormParts(view_name, fields, layout, _title(data, origin))
 
 
 def _view_name(data: dict, origin: str) -> str:
@@ -156,6 +157,14 @@ def _view_name(data: dict, origin: str) -> str:
     if not view_name or not isinstance(view_name, str):
         raise ConfigError(f"{origin}: 'data' needs a 'view' (e.g. seanchai.v_search_detail).")
     return view_name
+
+
+def _title(data: dict, origin: str) -> Optional[str]:
+    """Return the form's optional title (the entity's singular name), or None."""
+    title = data.get("title")
+    if title is not None and not (isinstance(title, str) and title.strip()):
+        raise ConfigError(f"{origin}: 'title' must be a non-empty string.")
+    return title
 
 
 def _tab_identity(tab, seen_ids: set, origin: str) -> tuple[str, str]:
@@ -274,7 +283,7 @@ async def load_form_kit(
 
     await FieldKit.validate_sources(db, view_name, parts.fields)
     options = await FieldKit.load_options(db, parts.fields)
-    return FieldKit(view_name, parts.fields, options, parts.layout)
+    return FieldKit(view_name, parts.fields, options, parts.layout, parts.title)
 
 
 async def build_fieldkit(

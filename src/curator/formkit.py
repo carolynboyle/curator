@@ -186,7 +186,9 @@ class FormActions:  # pylint: disable=too-few-public-methods
         return [action.to_dict() for action in actions]
 
     @staticmethod
-    def from_yaml(forms_path: Path, preset: str) -> Dict[str, Any]:
+    def from_yaml(
+        forms_path: Path, preset: str, title: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Load a button preset from forms.yaml.
 
         Looks up each action's button definition from the buttons: section,
@@ -195,6 +197,11 @@ class FormActions:  # pylint: disable=too-few-public-methods
         Returns dict with keys:
             container_class (str):  CSS class for the button container div
             actions         (list): Action dicts ready for _form_actions.html
+            group_label     (str):  Heading for the box drawn round the
+                                    buttons, "" when the preset names none.
+                                    The preset's group_label pattern with
+                                    {title} filled in, or its
+                                    group_label_untitled when no title is given.
 
         Each action dict has keys:
             label, type, class, id, title, form_id, data_attrs
@@ -202,6 +209,7 @@ class FormActions:  # pylint: disable=too-few-public-methods
         Args:
             forms_path: Path to forms.yaml
             preset:     Name of the preset to load (e.g. 'detail_panel')
+            title:      The entity's singular name, for the group label
 
         Raises:
             KeyError:          If preset or a referenced button is not found
@@ -242,7 +250,12 @@ class FormActions:  # pylint: disable=too-few-public-methods
                 "data_attrs": btn.get("data_attrs", {}),
             })
 
+        pattern = preset_cfg.get("group_label", "")
+        untitled = preset_cfg.get("group_label_untitled", "")
+        group_label = pattern.format(title=title) if title else untitled
+
         return {
             "container_class": container_class,
             "actions":         actions,
+            "group_label":     group_label,
         }

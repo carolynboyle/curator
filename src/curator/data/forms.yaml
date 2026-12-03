@@ -19,6 +19,9 @@
 #
 # Preset fields:
 #   container_class — CSS class applied to the wrapping <div>
+#   group_label     — Optional. Heading for the box drawn round the buttons;
+#                     {title} is replaced with the entity's form-file title
+#   group_label_untitled — Heading used when the entity has no title
 #   actions         — Ordered list of buttons to include
 #     button        — Name of a button defined in buttons: above
 #     form_id       — Optional; associates a submit button with a <form id="...">
@@ -51,6 +54,11 @@ buttons:
 presets:
   detail_panel:
     container_class: detail-panel-actions
+    # Heading on the box round the buttons, saying what they act on. {title}
+    # is the entity's name from its form file; an entity without one gets the
+    # untitled wording.
+    group_label: "{title} actions"
+    group_label_untitled: "Actions"
     actions:
       - button:  save
         form_id: detail-form

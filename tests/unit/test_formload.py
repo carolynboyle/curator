@@ -199,6 +199,18 @@ class TestFileLookup:
         )
         assert [(f.name, f.field_type) for f in kit.fields] == [("title", "text")]
 
+    def test_the_kit_carries_the_files_title(self, tmp_path):
+        data = _form([_details(_text("title"))])
+        data["title"] = "Thing"
+        assert _load(tmp_path, data).title == "Thing"
+
+    def test_a_kit_built_from_the_database_has_no_title(self, tmp_path):
+        db = _mock_db([{"name": "title", "position": 1, "data_type": "character varying"}])
+        kit = _run(
+            build_fieldkit(db, "things", _THING_VIEW, tmp_path / "a", tmp_path / "b")
+        )
+        assert kit.title is None
+
     def test_with_a_file_the_file_wins(self, tmp_path):
         kit = _load(tmp_path, _form([_details(_text("title", flex=2))]))
         assert kit.layout == {"title": {"flex": 2}}
@@ -260,6 +272,21 @@ class TestParseStructure:
     def test_duplicate_tab_id_is_refused(self):
         with pytest.raises(ConfigError, match="'details' appears more than once"):
             _parse(_form([_details(_text("title")), _details(_text("body"))]))
+
+    def test_title_is_carried_through(self):
+        data = _form([_details(_text("title"))])
+        data["title"] = "Thing"
+        assert _parse(data).title == "Thing"
+
+    def test_title_is_optional(self):
+        assert _parse(_form([_details(_text("title"))])).title is None
+
+    @pytest.mark.parametrize("title", ["", "  ", 5, ["Thing"]])
+    def test_title_must_be_a_non_empty_string(self, title):
+        data = _form([_details(_text("title"))])
+        data["title"] = title
+        with pytest.raises(ConfigError, match="'title' must be a non-empty string"):
+            _parse(data)
 
     def test_widget_tabs_are_skipped(self):
         parts = _parse(_form([

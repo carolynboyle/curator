@@ -65,6 +65,7 @@ def _render(entity="records", record_id="7", tab_panes=None, **extra):
     template = env.get_template("partials/_detail_panel_content.html")
     extra.setdefault("list_edit_tabs", _shipped_tabs(entity))
     extra.setdefault("link_grid_tabs", _shipped_link_grid_tabs(entity))
+    extra.setdefault("actions", [])
     return template.render(
         entity=entity,
         record_id=record_id,
@@ -73,7 +74,6 @@ def _render(entity="records", record_id="7", tab_panes=None, **extra):
         field_rows=[[YEAR]],
         tab_panes=tab_panes if tab_panes is not None else [],
         layout={},
-        actions=[],
         **extra,
     )
 
@@ -149,7 +149,7 @@ class TestSearchRecordsTab:
         assert 'class="lg-widget"' in panel
         assert 'class="lg-grid"' in panel
         assert 'class="lg-picker-input"' in panel
-        assert 'class="lg-add-btn"' in panel
+        assert 'class="lg-add-btn btn-primary"' in panel
 
     def test_widget_id_carries_the_search_id(self):
         html = _render(entity="searches", record_id="42")
@@ -371,3 +371,41 @@ class TestLinksTab:
 
         definition = json.loads(re.search(r"data-definition='([^']*)'", html).group(1))
         assert definition["empty_text"] == tab["empty_text"]
+
+
+class TestFooterActionsGroup:
+    """The footer buttons sit in a labelled box saying what they act on."""
+
+    @staticmethod
+    def _footer(**extra):
+        html = _render(
+            entity="searches",
+            actions=[{"label": "Save", "type": "submit", "class": "btn-save"}],
+            **extra,
+        )
+        return html[html.index('class="form-actions'):]
+
+    def test_label_heads_a_box_round_the_buttons(self):
+        footer = self._footer(group_label="Search actions")
+
+        assert 'class="form-actions-group" role="group" aria-label="Search actions"' in footer
+        assert '<span class="form-actions-group-label">Search actions</span>' in footer
+        group = footer[footer.index("form-actions-group"):footer.index("form-breadcrumb")]
+        assert "btn-save" in group
+
+    def test_breadcrumb_stays_outside_the_box(self):
+        footer = self._footer(group_label="Search actions")
+
+        assert footer.index("</div>") < footer.index('class="form-breadcrumb"')
+
+    def test_without_a_label_the_buttons_are_bare(self):
+        footer = self._footer()
+
+        assert "form-actions-group" not in footer
+        assert "btn-save" in footer
+
+    def test_label_is_escaped(self):
+        footer = self._footer(group_label='A "quoted" <b>')
+
+        assert "<b>" not in footer
+

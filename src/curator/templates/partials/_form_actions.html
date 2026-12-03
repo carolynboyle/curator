@@ -21,6 +21,10 @@
 
     - container_class (str, optional): Extra CSS class on the container div
     - container_id    (str, optional): HTML id on the container div
+    - group_label     (str, optional): When set, the buttons are drawn in a
+                      box headed with this text ("Search actions") so it is
+                      clear what they act on. The breadcrumb stays outside
+                      the box. Without it the buttons are laid out bare.
     - bc_entity       (str, optional): Entity key, e.g. "records", "tasks".
                       Written as data-bc-entity; JS maps it to a display
                       section label via CRUMB_SECTION.
@@ -43,11 +47,7 @@
   Always set variables before the include.
 #}
 
-<div class="form-actions {% if container_class %}{{ container_class }}{% endif %}"
-     {% if container_id %}id="{{ container_id }}"{% endif %}
-     data-bc-entity="{{ bc_entity | default('') }}"
-     data-bc-label="{{ bc_label | default('') }}">
-
+{% macro action_buttons(actions) %}
   {% for action in actions %}
     <button
         type="{{ action.type }}"
@@ -64,6 +64,21 @@
       {{ action.label | safe }}
     </button>
   {% endfor %}
+{% endmacro %}
+
+<div class="form-actions {% if container_class %}{{ container_class }}{% endif %}"
+     {% if container_id %}id="{{ container_id }}"{% endif %}
+     data-bc-entity="{{ bc_entity | default('') }}"
+     data-bc-label="{{ bc_label | default('') }}">
+
+  {% if group_label %}
+  <div class="form-actions-group" role="group" aria-label="{{ group_label | e }}">
+    <span class="form-actions-group-label">{{ group_label | e }}</span>
+    {{ action_buttons(actions) }}
+  </div>
+  {% else %}
+  {{ action_buttons(actions) }}
+  {% endif %}
 
   <span class="form-breadcrumb"></span>
 

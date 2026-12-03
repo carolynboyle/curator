@@ -72,7 +72,9 @@ def _render_panel_content(
         .detail-panel's innerHTML by detail-panel.js.
     """
     kit = request.app.state.fieldkit[entity]
-    detail_panel_actions = FormActions.from_yaml(_FORMS_PATH, "detail_panel")
+    detail_panel_actions = FormActions.from_yaml(
+        _FORMS_PATH, "detail_panel", title=kit.title
+    )
     template = env.get_template("partials/_detail_panel_content.html")
 
     # The search summary line (searches) comes from curator.yaml's seanchai:
@@ -105,6 +107,7 @@ def _render_panel_content(
             search_summary=seanchai_cfg.get("search_summary") or {},
             actions=detail_panel_actions["actions"],
             container_class=detail_panel_actions["container_class"],
+            group_label=detail_panel_actions["group_label"],
         )
     )
 

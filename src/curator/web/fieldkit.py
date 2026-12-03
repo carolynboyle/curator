@@ -101,8 +101,12 @@ class FieldKit:
         fields: list[FieldDef],
         options: Optional[dict] = None,
         layout: Optional[dict] = None,
+        title: Optional[str] = None,
     ):
         self.view_name = view_name
+        # The entity's singular name ("Search"), from its form file; None
+        # for an entity built from the database alone
+        self.title = title
         self.fields = fields
         self.options = options or {}
         # field name -> {rows, maxlength, row, flex, tab}, only for fields
