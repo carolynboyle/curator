@@ -21,7 +21,8 @@ async def landing(request: Request, config: ConfigManager = Depends(get_config))
     """Landing page with crew role cards.
 
     Cards are filtered by the logged-in user's crew_role.
-    Captain sees all cards. All other roles see only their own card(s).
+    Captain sees all cards. Other roles see only their own card. A user
+    with no role sees none.
     """
     template = env.get_template("landing.html")
 
@@ -32,7 +33,7 @@ async def landing(request: Request, config: ConfigManager = Depends(get_config))
     user_crew_role = user.get("crew_role") if user else None
 
     # Captain sees all cards; all others see only their matching card
-    if user_crew_role == "captain" or user_crew_role is None:
+    if user_crew_role == "captain":
         visible_roles = all_roles
     else:
         visible_roles = [r for r in all_roles if r.get("name") == user_crew_role]

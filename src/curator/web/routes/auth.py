@@ -94,16 +94,14 @@ async def login_submit(  # pylint: disable=too-many-locals
         if not envelope.get("success"):
             return _login_error(envelope.get("message", "Login failed."), next_path)
 
-        # Success — set cookie and redirect to crew dashboard
+        # Success — set cookie and redirect
         data        = envelope["data"]
         token       = data["session_token"]
-        crew_role   = data.get("crew_role")
         max_age     = COOKIE_MAX_AGE_REMEMBER if remember_me else COOKIE_MAX_AGE_SESSION
 
-        # The page asked for wins; otherwise route by crew role
-        # (null crew_role = customer portal, future)
-        role_url = f"/crew?role={crew_role}" if crew_role else "/"
-        redirect_url = next_path or role_url
+        # The page asked for wins; otherwise the landing page, which shows
+        # the cards for the user's role
+        redirect_url = next_path or "/"
 
         response = RedirectResponse(url=redirect_url, status_code=303)
         response.set_cookie(
