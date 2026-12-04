@@ -13,7 +13,12 @@ from dbkit.connection import AsyncDBConnection
 from curator.config import ConfigManager
 from curator.formkit import FormActions
 from curator.popups import popups_for_role
-from curator.web.deps import _fetch_json_scalar, get_config, get_db
+from curator.web.deps import (
+    _fetch_json_scalar,
+    get_config,
+    get_db,
+    get_username,
+)
 from curator.web.routes.contacts import _fetch_contacts
 from curator.web.routes.organizations import _fetch_organizations
 from curator.web.routes.projects import _fetch_records
@@ -153,6 +158,7 @@ async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too
     db: AsyncDBConnection,
     records: list,
     search: str,
+    username: str | None,
 ):
     """Render the full crew dashboard HTML page.
 
@@ -162,21 +168,17 @@ async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too
     are genuinely different jobs (serve JSON vs. render a full page) that
     happened to share a route.
 
-    Takes 6 parameters (one over pylint's default threshold of 5). All 6
-    are genuinely needed — role/role_meta/search describe the current
-    request context, config/db/records are runtime dependencies.
+    Takes 7 parameters (over pylint's default threshold of 5). All 7
+    are genuinely needed — role/role_meta/search/username describe the
+    current request context, config/db/records are runtime dependencies.
     Restructuring into a context object would add indirection without
     improving clarity. Left as-is by design, with the disable directive
-    on the function that actually has 6 parameters — it used to sit as a
+    on the function that actually has the parameters — it used to sit as a
     prose-only comment above crew_dashboard (5 parameters, never needed
     it) and never suppressed anything, since pylint only responds to the
     real disable-comment syntax, not an explanation that reads like one.
     """
     lookups = await _fetch_lookups(db)
-
-    # The role's own id — new projects created on this dashboard belong to
-    # it (window.newRecordDefaults in crew.html).
-    crew_role_id = await _fetch_crew_role_id(db, role)
 
     # Research-ledger lookups for the Seanchaí's Records grid
     research = await _fetch_research_lookups(db, role)
@@ -197,8 +199,11 @@ async def _render_crew_dashboard_html(  # pylint: disable=too-many-arguments,too
 
     data = {
         "role": role,
+        "username": username,
         "role_title": role_meta["title"] if role_meta else role.title(),
-        "crew_role_id": crew_role_id,
+        # The role's own id — new projects created on this dashboard belong
+        # to it (window.newRecordDefaults in crew.html).
+        "crew_role_id": await _fetch_crew_role_id(db, role),
         "hero_image": hero_image,
         **research,
         "theme": config.get("ui", "theme"),
@@ -251,5 +256,5 @@ async def crew_dashboard(
         return JSONResponse({"records": records})
 
     return await _render_crew_dashboard_html(
-        role, role_meta, config, db, records, search
+        role, role_meta, config, db, records, search, get_username(request)
     )

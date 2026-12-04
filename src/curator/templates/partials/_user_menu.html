@@ -1,0 +1,18 @@
+{#
+  _user_menu.html
+
+  Signed-in username and the Sign out button, for the navbar. Sign out is a
+  form POST because it ends the session.
+
+  Parameters:
+    - username (str) — nothing is rendered without it. These Jinja
+                       environments do not autoescape, hence |e.
+#}
+{% if username %}
+<li class="nav-user">{{ username | e }}</li>
+<li>
+  <form method="post" action="/auth/logout">
+    <button type="submit" class="nav-signout">Sign out</button>
+  </form>
+</li>
+{% endif %}

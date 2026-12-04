@@ -9,6 +9,7 @@ for the patterns repeated across every entity's routes
     call_proc                - unwrap an api.* proc's JSONB envelope
     call_proc_and_refetch    - save, then re-fetch and return the record
     get_user_id              - pull user_id off request.state.user
+    get_username             - pull username off request.state.user
     require_name             - reject a blank "name" field
     get_detail_or_404        - fetch-for-display, or raise 404
     delete_via_proc          - call a delete proc, 204 or failure envelope
@@ -259,6 +260,12 @@ def get_user_id(request: Request) -> Optional[int]:
     across contacts.py/organizations.py/projects.py (9 call sites).
     """
     return request.state.user["user_id"] if request.state.user else None
+
+
+def get_username(request: Request) -> str | None:
+    """Return the signed-in username, or None if unauthenticated."""
+    user = getattr(request.state, "user", None)
+    return user.get("username") if user else None
 
 
 def require_name(name: str) -> Optional[JSONResponse]:

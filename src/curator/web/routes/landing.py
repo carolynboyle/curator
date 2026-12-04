@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse
 from jinja2 import Environment, FileSystemLoader
 
 from curator.config import ConfigManager
-from curator.web.deps import get_config
+from curator.web.deps import get_config, get_username
 
 router = APIRouter()
 
@@ -43,6 +43,7 @@ async def landing(request: Request, config: ConfigManager = Depends(get_config))
         "site_icon": config.get("branding", "site_icon"),
         "theme": config.get("ui", "theme"),
         "crew_roles": visible_roles,
+        "username": get_username(request),
     }
 
     return template.render(**context)

@@ -3,7 +3,7 @@ curator.web.routes.auth - Authentication routes.
 
 GET  /auth/login  — renders landing page with login dialog open
 POST /auth/login  — validates credentials, sets session cookie, redirects
-GET  /auth/logout — invalidates session, clears cookie, redirects to login
+POST /auth/logout — invalidates session, clears cookie, redirects to login
 """
 
 import json
@@ -124,11 +124,11 @@ async def login_submit(  # pylint: disable=too-many-locals
 
 
 # ---------------------------------------------------------------------------
-# GET /auth/logout
+# POST /auth/logout
 # Invalidates server-side session, clears cookie, redirects to login.
 # ---------------------------------------------------------------------------
 
-@router.get("/auth/logout")
+@router.post("/auth/logout")
 async def logout(request: Request):
     """Invalidate session and clear cookie."""
     token = request.cookies.get(COOKIE_NAME)
@@ -144,7 +144,7 @@ async def logout(request: Request):
             # silently eats a DB error.
             logger.error("Logout error: %s", exc)
 
-    response = RedirectResponse(url="/auth/login", status_code=302)
+    response = RedirectResponse(url="/auth/login", status_code=303)
     response.delete_cookie(COOKIE_NAME)
     return response
 

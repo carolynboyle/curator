@@ -44,3 +44,27 @@
 .nav-links a:hover {
     color: var(--color-accent);
 }
+
+/* Signed-in user and Sign out (partials/_user_menu.html) */
+.nav-links li {
+    display: flex;
+    align-items: center;
+}
+
+.nav-user {
+    color: var(--color-text);
+}
+
+.nav-signout {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--color-text-light);
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.nav-signout:hover {
+    color: var(--color-accent);
+}
