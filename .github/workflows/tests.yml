@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # dbkit and viewkit are pip-installed from GitHub during the build
       # (see pyproject.toml), so the dev-utils repo must be readable from here.
