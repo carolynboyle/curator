@@ -18,6 +18,12 @@ server:
   host: "127.0.0.1"      # Override with Tailscale IP in production
   port: 8080
 
+# Cache-Control header for /static/ (CSS, JavaScript, images). "no-cache"
+# lets browsers keep a copy but check with the server before reusing it, so
+# a deploy takes effect without a hard refresh.
+static_files:
+  cache_control: "no-cache"
+
 ui:
   page_size: 25           # Rows per page in list views
   date_format: "%Y-%m-%d"

@@ -8,10 +8,11 @@ and registers route modules. Imported by uvicorn as the ASGI entry point.
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from dbkit.connection import AsyncDBConnection
 from curator.formload import build_fieldkit
+from curator.web.deps import get_config
 from curator.web.middleware import SessionMiddleware
+from curator.web.static_files import CachePolicyStaticFiles
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +94,14 @@ app.add_middleware(SessionMiddleware)
 # ---------------------------------------------------------------------------
 
 _STATIC_DIR = Path(__file__).parents[3] / "static"
-app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+app.mount(
+    "/static",
+    CachePolicyStaticFiles(
+        directory=_STATIC_DIR,
+        cache_control=get_config().get("static_files", "cache_control", "no-cache"),
+    ),
+    name="static",
+)
 
 # ---------------------------------------------------------------------------
 # Routers
