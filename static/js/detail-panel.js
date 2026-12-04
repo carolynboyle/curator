@@ -63,8 +63,8 @@ function getForm() {
 //     dirtyMessage: 'text',              // optional; asked before the panel closes
 //   });
 //
-// Exit / × / Esc always close the panel, but ask first if any tab reports
-// unsaved edits. The handlers live on the pane element, so they disappear
+// Exit / × / Esc always close the panel, but ask first if the form or any tab
+// has unsaved edits. The handlers live on the pane element, so they disappear
 // with it when the panel body is swapped.
 // ---------------------------------------------------------------------------
 
@@ -84,11 +84,48 @@ function syncFooterState() {
   save.disabled = Boolean(h?.canSave && !h.canSave());
 }
 
+/** The main form's values as one comparable string. */
+function formSnapshot(form) {
+  return JSON.stringify([...new FormData(form)]);
+}
+
+/** Take the form as it stands to be the saved version. */
+function markFormSaved() {
+  const form = getForm();
+  if (form) form._baseline = formSnapshot(form);
+}
+
+function isFormDirty() {
+  const form = getForm();
+  return Boolean(form?._baseline && form._baseline !== formSnapshot(form));
+}
+
+/** True if the open panel holds edits that would be lost by leaving it. */
+function hasUnsavedEdits() {
+  if (!getPanel()?.classList.contains('active')) return false;
+  const panes = [...getPanel().querySelectorAll('.detail-tab-panel')];
+  return isFormDirty() || panes.some(p => p._footerHandlers?.isDirty?.());
+}
+
+/** Ask about unsaved edits before an open panel's body is replaced. */
+function mayReplacePanel(ask) {
+  if (!ask || !getPanel()?.classList.contains('active')) return true;
+  return confirmLeavePanel();
+}
+
 /**
- * True if the panel may be left (closed or replaced). Asks the person when
- * any tab holds unsaved edits.
+ * Tell screen-url.js that what is on screen changed. replace: overwrite the
+ * current history entry (an unsaved "new" form should not be returned to).
  */
-function confirmLeavePanel() {
+function announceScreen(detail = {}) {
+  document.dispatchEvent(new CustomEvent('curator:screen', { detail }));
+}
+
+/**
+ * True if saving the record may go ahead: asks when a tab holds unsaved
+ * edits of its own, which saving the record would not keep.
+ */
+function confirmLeaveTabs() {
   const panes = getPanel()?.querySelectorAll('.detail-tab-panel') ?? [];
   for (const pane of panes) {
     const h = pane._footerHandlers;
@@ -97,6 +134,20 @@ function confirmLeavePanel() {
       return confirm(h.dirtyMessage ||
         'There are changes that have not been saved.\n\nDiscard them and continue?');
     }
+  }
+  return true;
+}
+
+/**
+ * True if the panel may be left (closed or replaced). Asks the person when
+ * any tab or the form holds unsaved edits.
+ */
+function confirmLeavePanel() {
+  const panes = [...(getPanel()?.querySelectorAll('.detail-tab-panel') ?? [])];
+  if (panes.some(p => p._footerHandlers?.isDirty?.())) return confirmLeaveTabs();
+  if (isFormDirty()) {
+    // eslint-disable-next-line no-alert
+    return confirm('There are changes that have not been saved.\n\nDiscard them and continue?');
   }
   return true;
 }
@@ -144,7 +195,7 @@ function restoreGridPosition() {
   });
 }
 
-function hidePanel() {
+function hidePanel(screen) {
   const panel   = getPanel();
   const section = getCrewSection();
   if (panel)   panel.classList.remove('active');
@@ -153,6 +204,7 @@ function hidePanel() {
   // from below the fold. It stays hidden until the page is reloaded.
   if (section) section.classList.remove('panel-open');
   restoreGridPosition();
+  announceScreen(screen);
 }
 
 function resetToDetailsTab() {
@@ -315,6 +367,7 @@ async function fetchAndSwapPanel(entity, recordIdOrNew, params = {}) {
     const res = await fetch(`/panel/${entity}/${recordIdOrNew}${qs ? '?' + qs : ''}`);
     if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
     panel.innerHTML = await res.text();
+    markFormSaved();
 
     // Re-execute any <script> tags injected via innerHTML (they don't run
     // automatically). Replacing each old node with a fresh script element
@@ -403,9 +456,9 @@ export async function loadTaskList(projectId, container) {
  * taskIdOrNew — numeric task id, or the string 'new'
  * projectId   — the project this task belongs to
  */
-async function openTaskPanel(taskIdOrNew, projectId) {
+async function openTaskPanel(taskIdOrNew, projectId, { ask = true } = {}) {
   const panel = getPanel();
-  if (!panel) return;
+  if (!panel || !mayReplacePanel(ask)) return;
 
   // Store return context before the swap overwrites panel HTML
   panel.dataset.returnEntity = 'projects';
@@ -425,6 +478,7 @@ async function openTaskPanel(taskIdOrNew, projectId) {
 
   closeTaskPopup();
   focusFirstField();
+  announceScreen();
 }
 
 /**
@@ -433,7 +487,7 @@ async function openTaskPanel(taskIdOrNew, projectId) {
  * forceReload: true  — always reload the task list (after a save)
  *              false — reload only if the list hasn't been fetched yet
  */
-async function returnToProject(entity, id, { forceReload = true } = {}) {
+async function returnToProject(entity, id, { forceReload = true, replace = false } = {}) {
   const panel = getPanel();
   if (!panel) return;
 
@@ -455,6 +509,7 @@ async function returnToProject(entity, id, { forceReload = true } = {}) {
   if (listContainer && (forceReload || !listContainer.querySelector('ul'))) {
     loadTaskList(id, listContainer);
   }
+  announceScreen({ replace });
 }
 
 // ---------------------------------------------------------------------------
@@ -608,6 +663,7 @@ async function saveForm() {
 
     // Update form id to the newly saved record's id
     form.dataset.id = body.id;
+    markFormSaved();
     const panel = getPanel();
     if (panel) panel.dataset.id = body.id;
     return body;
@@ -631,7 +687,7 @@ async function handleSave() {
     return;
   }
   // Saving the record closes the panel, which would drop edits in other tabs
-  if (!confirmLeavePanel()) return;
+  if (!confirmLeaveTabs()) return;
 
   if (_saving) return;
   _saving = true;
@@ -639,6 +695,7 @@ async function handleSave() {
     const form   = getForm();
     const isTask = form?.dataset.entity === 'tasks';
     const panel  = getPanel();
+    const wasNew = !form?.dataset.id;
 
     const saved = await saveForm();
     if (!saved) return;
@@ -648,14 +705,14 @@ async function handleSave() {
       const returnId     = panel?.dataset.returnId;
       if (returnEntity && returnId) {
         // Swap back to project and show refreshed task list
-        await returnToProject(returnEntity, returnId, { forceReload: true });
+        await returnToProject(returnEntity, returnId, { forceReload: true, replace: wasNew });
       } else {
         // Standalone task (no return context) — just close
-        hidePanel();
+        hidePanel({ replace: wasNew });
       }
     } else {
       applySavedToGrid(form?.dataset.entity, saved);
-      hidePanel();
+      hidePanel({ replace: wasNew });
     }
   } finally {
     _saving = false;
@@ -670,7 +727,7 @@ async function handleNew() {
     return;
   }
   // Save-and-new replaces the panel body, which would drop edits in other tabs
-  if (!confirmLeavePanel()) return;
+  if (!confirmLeaveTabs()) return;
 
   if (_saving) return;
   _saving = true;
@@ -685,13 +742,13 @@ async function handleNew() {
     if (isTask) {
       // Save task, then open a blank new task form for the same project
       const projectId = panel?.dataset.returnId ?? '';
-      await openTaskPanel('new', projectId);
+      await openTaskPanel('new', projectId, { ask: false });
     } else {
       const entity = form?.dataset.entity;
       // Re-open a fresh blank panel rather than clearing inputs in place, so
       // the page's defaults (e.g. the dashboard's crew role on a new
       // project) are pre-filled again instead of being blanked.
-      await openNewRecordPanel(entity);
+      await openNewRecordPanel(entity, {}, { ask: false });
       applySavedToGrid(entity, saved);
     }
   } finally {
@@ -731,14 +788,14 @@ async function handleDiscard() {
  * in wholesale — tab bar included — rather than fetching JSON and
  * manually populating known field names.
  */
-export async function openDetailPanel(entity, recordId) {
+export async function openDetailPanel(entity, recordId, { ask = true } = {}) {
   const panel = getPanel();
-  if (!panel) return;
+  if (!panel || !mayReplacePanel(ask)) return false;
 
   if (entity !== 'tasks') _bcProjectName = null;
 
   const ok = await fetchAndSwapPanel(entity, recordId);
-  if (!ok) return;
+  if (!ok) return false;
 
   panel.dataset.entity = entity;
   panel.dataset.id     = recordId;
@@ -754,6 +811,8 @@ export async function openDetailPanel(entity, recordId) {
   resetToDetailsTab();
   showPanel();
   focusFirstField();
+  announceScreen();
+  return true;
 }
 
 /**
@@ -766,9 +825,9 @@ export async function openDetailPanel(entity, recordId) {
  * sets projects.crew_role_id to the dashboard's role); `params` passed
  * here override those.
  */
-export async function openNewRecordPanel(entity, params = {}) {
+export async function openNewRecordPanel(entity, params = {}, { ask = true } = {}) {
   const panel = getPanel();
-  if (!panel) return;
+  if (!panel || !mayReplacePanel(ask)) return;
 
   if (entity !== 'tasks') _bcProjectName = null;
 
@@ -792,6 +851,7 @@ export async function openNewRecordPanel(entity, params = {}) {
   resetToDetailsTab();
   showPanel();
   focusFirstField();
+  announceScreen();
 }
 
 /**
@@ -841,6 +901,7 @@ export function initDetailPanel() {
             setTimeout(() => tabu.redraw(true), 0);
           }
         });
+        announceScreen();
       }
     }
 
@@ -918,6 +979,13 @@ export function initDetailPanel() {
     }
   });
 
+  // Leaving the page (Home, reload, closing the tab) with unsaved edits
+  window.addEventListener('beforeunload', (e) => {
+    if (!hasUnsavedEdits()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
   // Safety net: catch any native form submission (e.g. pressing Enter in a
   // text input, which submits the nearest form by default browser behavior)
   // that isn't already intercepted by the btn-save click handler above.
@@ -941,6 +1009,7 @@ window.openTaskPanel      = openTaskPanel;
 window.loadTaskList       = loadTaskList;
 window.registerFooterHandlers = registerFooterHandlers;
 window.syncFooterState        = syncFooterState;
+window.confirmLeavePanel      = confirmLeavePanel;
 
 // Initialize
 if (document.readyState === 'loading') {

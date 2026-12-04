@@ -67,6 +67,21 @@ Before saving, set a filter or sort on the grid and note the scroll position.
 - [ ] Open a project from the Projects dashboard: it still has its Tasks and
       Contacts tabs, and closing it behaves as in step 6.
 
+## 9. Back, Forward and copied links
+
+- [ ] On the Seanchaí dashboard, switch dashboard tab, open a project, then
+      its **Tasks** tab, then a task. The address changes at each step.
+- [ ] Back steps through them in reverse, one screen at a time. Forward
+      repeats them.
+- [ ] Press **Exit**, then Back: the record opens again.
+- [ ] Copy the address while on a project's Tasks tab and paste it into a new
+      browser tab: the same screen opens. Repeat while signed out: after
+      login you land on that screen.
+- [ ] Change a field without saving, then press Back: you are asked first.
+      Cancel keeps your edit and the address; OK discards it.
+- [ ] Do the same with **Exit** and with **Home**: you are asked. Undo the
+      edit afterwards.
+
 ## Result
 
 Note anything that failed, with the record and what you saw, and attach a
