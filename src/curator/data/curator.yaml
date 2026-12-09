@@ -212,7 +212,8 @@ list_edit_tabs:
 #                    used to hide items already linked from the picker
 #   open_entity / open_id_field   what a double-click opens
 #   note_field       column edited in place (omit for none)
-#   columns          grid columns: field, title, and optional width / grow
+#   columns          grid columns: field, title, and optional width / grow;
+#                    format: "date" shows just the date of a timestamp
 #
 #   can_link         false: no picker and no remove button (note still edits);
 #                    the picker, link and delete keys are then not needed
@@ -263,7 +264,7 @@ link_grid_tabs:
         - {field: "search_id", title: "Search", width: 110}
         - {field: "source", title: "Source", grow: 2}
         - {field: "search_terms", title: "Search terms", grow: 3}
-        - {field: "searched_at", title: "Searched At", width: 130}
+        - {field: "searched_at", title: "Searched At", width: 110, format: "date"}
         - {field: "notes", title: "Note", grow: 2}
 
 plugin:

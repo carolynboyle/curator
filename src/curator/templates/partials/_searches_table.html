@@ -372,6 +372,7 @@ window.addEventListener('load', function () {
                 minWidth: 36,
                 resizable: false,
                 headerSort: false,
+                frozen: true,   // stays visible when the other columns are squeezed
                 cssClass: 'col-detail',
                 formatter: function(cell) {
                     const id = cell.getRow().getData().id;

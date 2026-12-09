@@ -49,6 +49,12 @@ class TestShippedDefinitions:
         assert tabs[0]["can_link"] is False
         assert tabs[0]["open_id_field"] == "search_pk"
 
+    def test_found_by_shows_searched_at_as_a_date(self):
+        tab = link_grid_tabs_for("records", CONFIG["link_grid_tabs"])[0]
+        columns = {c["field"]: c for c in tab["columns"]}
+
+        assert columns["searched_at"]["format"] == "date"
+
     def test_other_entities_get_none(self):
         assert link_grid_tabs_for("projects", CONFIG["link_grid_tabs"]) == []
 

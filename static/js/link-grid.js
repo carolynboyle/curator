@@ -18,6 +18,11 @@
  * A definition with can_link: false has no picker and no remove button; only
  * the note can be changed.
  *
+ * A tab that can open its linked item also gets a ⋯ button on every row (the
+ * same button the main grids use), pinned at the right edge so it stays
+ * visible on a narrow screen. Double-click still works as a shortcut.
+ * A column with format: "date" shows only the date part of a timestamp.
+ *
  * Double-click a row (outside the note cell and the remove button) to open
  * the linked item in the detail panel. The picker hides items that are
  * already linked.
@@ -28,6 +33,12 @@ const MAX_PICKER_MATCHES = 8;
 /** Fill {parent_id} and {id} in a URL template from the definition. */
 function fill(template, values) {
   return template.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(values[key] ?? ''));
+}
+
+/** The date part of an ISO timestamp (2026-09-30T08:15:00Z -> 2026-09-30); anything else as is. */
+function dateOnly(value) {
+  const text = String(value ?? '');
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? text.slice(0, 10) : text;
 }
 
 /** Text shown for one picker item: its picker fields joined, blanks skipped. */
@@ -117,6 +128,9 @@ export async function initLinkGrid(root) {
     } else {
       column.widthGrow = c.grow || 1;
     }
+    if (c.format === 'date') {
+      column.formatter = (cell) => dateOnly(cell.getValue());
+    }
     if (c.field === def.note_field) {
       column.editor = 'input';
       column.cssClass = 'lg-note-cell';
@@ -124,10 +138,34 @@ export async function initLinkGrid(root) {
     return column;
   });
 
+  /** Open the linked item (the entity and id come from the definition). */
+  function openLinked(row) {
+    if (!def.open_entity) return;
+    const target = row.getData()[def.open_id_field];
+    if (target && window.openDetailPanel) window.openDetailPanel(def.open_entity, target);
+  }
+
+  if (def.open_entity) columns.push({
+    title: '',
+    field: '_open',
+    width: 44,
+    hozAlign: 'center',
+    headerSort: false,
+    resizable: false,
+    frozen: true,
+    cssClass: 'col-detail',
+    formatter: () => `<button type="button" class="detail-icon" title="Open this ${def.noun}" aria-label="Open this ${def.noun}">⋯</button>`,
+    cellClick: (e, cell) => {
+      e.stopPropagation();
+      openLinked(cell.getRow());
+    },
+  });
+
   if (canLink) columns.push({
     title: '',
     field: '_remove',
     width: 44,
+    frozen: true,
     hozAlign: 'center',
     headerSort: false,
     cssClass: 'lg-remove-cell',
@@ -148,10 +186,8 @@ export async function initLinkGrid(root) {
       columns,
       cellDblClick: (e, cell) => {
         const field = cell.getField();
-        if (field === def.note_field || field === '_remove') return;
-        if (!def.open_entity) return;
-        const target = cell.getRow().getData()[def.open_id_field];
-        if (target && window.openDetailPanel) window.openDetailPanel(def.open_entity, target);
+        if (field === def.note_field || field === '_remove' || field === '_open') return;
+        openLinked(cell.getRow());
       },
       cellEdited: async (cell) => {
         const row = cell.getRow();

@@ -30,7 +30,20 @@ inside it, such as the Records grid) did not grow to use the room.
 - Make the maximum width a **theme or user setting**, so it belongs with
   `TODO_THEMING.md` (themes are the same kind of per-user presentation choice).
 
-## Not a goal
+## Narrow screens (added 2026-12-09)
 
-Phone layouts. The existing media queries already cover narrow screens; this is
-about wide ones.
+This note was first written about wide screens and assumed the existing media
+queries covered narrow ones. They do not fully cover the grids: on a phone the
+fixed-width columns in the Records grid use up the width, the Subject column
+shrinks to almost nothing, and the ⋯ (open) column was clipped at the right
+edge, so a record could not be opened.
+
+Quick fix done 2026-12-09: the ⋯ column is pinned to the right edge of the
+Records and Searches grids and of the link-grid tabs, the whole cell is the
+button, and it shows at full strength on touch screens. The cause is still the
+fixed column widths, so the proportional sizing above should be designed with
+phones in mind too: fewer fixed pixel widths, and a way to drop low-value
+columns (County, Year) on narrow screens.
+
+Also on touch: double-click is unreliable, so nothing should be reachable only
+by double-click.
