@@ -15,6 +15,9 @@
  * delete answers 204, or {success: false, message}. Success is read from
  * body.success !== false, never from the HTTP status.
  *
+ * A definition with can_link: false has no picker and no remove button; only
+ * the note can be changed.
+ *
  * Double-click a row (outside the note cell and the remove button) to open
  * the linked item in the detail panel. The picker hides items that are
  * already linked.
@@ -39,6 +42,7 @@ export async function initLinkGrid(root) {
   const def = JSON.parse(root.dataset.definition);
   const parentId = root.dataset.parentId;
   const ids = { parent_id: parentId };
+  const canLink = def.can_link !== false;
 
   const gridEl = root.querySelector('.lg-grid');
   const countEl = root.querySelector('.lg-count');
@@ -120,7 +124,7 @@ export async function initLinkGrid(root) {
     return column;
   });
 
-  columns.push({
+  if (canLink) columns.push({
     title: '',
     field: '_remove',
     width: 44,
@@ -161,7 +165,8 @@ export async function initLinkGrid(root) {
           return;
         }
         showMessage('');
-        row.update(result.body);
+        // Only the note: the save answers in the search side's row shape
+        row.update({ [def.note_field]: result.body[def.note_field] });
       },
     });
     table.on('tableBuilt', () => {
@@ -287,31 +292,6 @@ export async function initLinkGrid(root) {
     renderList();
   }
 
-  input.addEventListener('input', onType);
-  input.addEventListener('focus', ensurePickerItems);
-  input.addEventListener('blur', closeList);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' && matches.length) {
-      e.preventDefault();
-      setActive(Math.min(activeIndex + 1, matches.length - 1));
-    } else if (e.key === 'ArrowUp' && matches.length) {
-      e.preventDefault();
-      setActive(Math.max(activeIndex - 1, 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (!list.hidden && activeIndex >= 0) choose(activeIndex);
-      else if (chosen) addLink();
-    } else if (e.key === 'Escape') {
-      closeList();
-    }
-  });
-  noteInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && chosen) {
-      e.preventDefault();
-      addLink();
-    }
-  });
-
   // ---------------------------------------------------------------------
   // Add
   // ---------------------------------------------------------------------
@@ -340,7 +320,33 @@ export async function initLinkGrid(root) {
     input.focus();
   }
 
-  addBtn.addEventListener('click', addLink);
+  if (canLink) {
+    input.addEventListener('input', onType);
+    input.addEventListener('focus', ensurePickerItems);
+    input.addEventListener('blur', closeList);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && matches.length) {
+        e.preventDefault();
+        setActive(Math.min(activeIndex + 1, matches.length - 1));
+      } else if (e.key === 'ArrowUp' && matches.length) {
+        e.preventDefault();
+        setActive(Math.max(activeIndex - 1, 0));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!list.hidden && activeIndex >= 0) choose(activeIndex);
+        else if (chosen) addLink();
+      } else if (e.key === 'Escape') {
+        closeList();
+      }
+    });
+    noteInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && chosen) {
+        e.preventDefault();
+        addLink();
+      }
+    });
+    addBtn.addEventListener('click', addLink);
+  }
 
   await load();
 }

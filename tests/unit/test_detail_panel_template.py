@@ -175,7 +175,6 @@ class TestSearchRecordsTab:
         assert "lg-widget" not in html
 
     def test_other_entities_get_no_link_grid(self):
-        assert "lg-widget" not in _render(entity="records")
         assert "lg-widget" not in _render(entity="projects")
 
 
@@ -186,6 +185,19 @@ SUMMARY_CONFIG = {
         {"field": "county_scope", "last_segment": "→"},
     ],
 }
+
+
+class TestFoundBySearchesTab:
+    def test_saved_record_gets_a_grid_without_picker_or_add(self):
+        html = _render(entity="records")
+        panel = html[html.index('data-tab="found_by">'):]
+
+        assert 'class="lg-grid"' in panel
+        assert "lg-picker-input" not in panel
+        assert "lg-add-btn" not in panel
+
+    def test_new_record_has_no_found_by_tab(self):
+        assert "found_by" not in _tab_buttons(_render(record_id=""))
 
 
 class TestSearchSummary:
@@ -240,7 +252,7 @@ class TestDocumentsTab:
     def test_saved_record_gets_a_documents_tab_after_notes(self):
         html = _render(tab_panes=[NOTES_PANE])
 
-        assert _tab_buttons(html) == ["details", "notes", "documents"]
+        assert _tab_buttons(html) == ["details", "notes", "documents", "found_by"]
 
     def test_widget_lives_in_the_documents_panel_not_in_details(self):
         html = _render(tab_panes=[NOTES_PANE])

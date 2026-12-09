@@ -1,7 +1,8 @@
 {#
   Link-grid widget — one tab of a detail panel: a sortable grid of the items
   linked to this record (a search's Records), with a type-ahead picker above it
-  to add a link. Drawn from one definition in curator.yaml's link_grid_tabs
+  to add a link (left out when the definition sets can_link: false).
+  Drawn from one definition in curator.yaml's link_grid_tabs
   (see curator/link_grid.py) and driven by static/js/link-grid.js.
 
   Expects (from the including template):
@@ -15,6 +16,7 @@
      data-parent-id="{{ record_id }}"
      data-definition='{{ tab|tojson }}'>
   <div class="lg-header">{{ tab.label }} <span class="lg-count"></span></div>
+  {% if tab.get('can_link', True) %}
   <div class="lg-add">
     <div class="lg-picker">
       <input type="search" class="lg-picker-input"
@@ -27,6 +29,7 @@
            aria-label="Note for the new {{ tab.noun }}" autocomplete="off">
     <button type="button" class="lg-add-btn btn-primary" disabled>Add</button>
   </div>
+  {% endif %}
   <div class="lg-message" role="status" hidden></div>
   <div class="lg-grid"></div>
 </div>

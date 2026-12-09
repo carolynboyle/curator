@@ -27,10 +27,11 @@ tab with a warning, so one bad entry never takes a panel down.
 import logging
 from typing import Any, Optional
 
-REQUIRED_TAB_KEYS = (
-    "id", "label", "noun", "parent_key", "link_key", "list_url",
-    "save_new_url", "save_url", "delete_url", "picker_url",
-    "picker_id_field", "picker_fields", "linked_id_field", "columns",
+REQUIRED_TAB_KEYS = ("id", "label", "noun", "list_url", "save_url", "columns")
+# Also required unless the tab sets can_link: false (no adding or removing)
+LINKING_TAB_KEYS = (
+    "parent_key", "link_key", "save_new_url", "delete_url", "picker_url",
+    "picker_id_field", "picker_fields", "linked_id_field",
 )
 REQUIRED_COLUMN_KEYS = ("field", "title")
 
@@ -39,7 +40,10 @@ _log = logging.getLogger(__name__)
 
 def _structure_problem(tab: dict) -> Optional[str]:
     """Why a tab's required keys or columns are unusable, or None when fine."""
-    missing = [key for key in REQUIRED_TAB_KEYS if not tab.get(key)]
+    required = REQUIRED_TAB_KEYS
+    if tab.get("can_link", True):
+        required += LINKING_TAB_KEYS
+    missing = [key for key in required if not tab.get(key)]
     if missing:
         return f"missing {', '.join(missing)}"
 
@@ -60,7 +64,7 @@ def _reference_problem(tab: dict) -> Optional[str]:
     fields = [c["field"] for c in tab["columns"]]
     if tab.get("note_field") and tab["note_field"] not in fields:
         return "note_field is not a column"
-    if not isinstance(tab["picker_fields"], list):
+    if tab.get("can_link", True) and not isinstance(tab["picker_fields"], list):
         return "picker_fields must be a list"
     if tab.get("open_entity") and not tab.get("open_id_field"):
         return "open_entity needs open_id_field"

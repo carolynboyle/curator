@@ -214,6 +214,9 @@ list_edit_tabs:
 #   note_field       column edited in place (omit for none)
 #   columns          grid columns: field, title, and optional width / grow
 #
+#   can_link         false: no picker and no remove button (note still edits);
+#                    the picker, link and delete keys are then not needed
+#
 # In ~/.config/curator/curator.yaml, entities merge but a tab list replaces
 # the shipped one for that entity, so copy every tab you want to keep.
 link_grid_tabs:
@@ -243,6 +246,24 @@ link_grid_tabs:
         - {field: "year", title: "Year", width: 90}
         - {field: "county", title: "County", width: 130}
         - {field: "status", title: "Status", width: 120}
+        - {field: "notes", title: "Note", grow: 2}
+
+  records:
+    - id: "found_by"
+      label: "Found by searches"
+      noun: "search"
+      can_link: false
+      list_url: "/seanchai/records/{parent_id}/searches"
+      save_url: "/seanchai/search_records/{id}/save"
+      open_entity: "searches"
+      open_id_field: "search_pk"
+      note_field: "notes"
+      empty_text: "No searches linked to this record yet."
+      columns:
+        - {field: "search_id", title: "Search", width: 110}
+        - {field: "source", title: "Source", grow: 2}
+        - {field: "search_terms", title: "Search terms", grow: 3}
+        - {field: "searched_at", title: "Searched At", width: 130}
         - {field: "notes", title: "Note", grow: 2}
 
 plugin:

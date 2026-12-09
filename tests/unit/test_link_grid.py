@@ -42,8 +42,14 @@ class TestShippedDefinitions:
 
         assert [t["id"] for t in tabs] == ["records"]
 
+    def test_records_ship_a_found_by_tab_that_cannot_link(self):
+        tabs = link_grid_tabs_for("records", CONFIG["link_grid_tabs"])
+
+        assert [t["id"] for t in tabs] == ["found_by"]
+        assert tabs[0]["can_link"] is False
+        assert tabs[0]["open_id_field"] == "search_pk"
+
     def test_other_entities_get_none(self):
-        assert link_grid_tabs_for("records", CONFIG["link_grid_tabs"]) == []
         assert link_grid_tabs_for("projects", CONFIG["link_grid_tabs"]) == []
 
     def test_records_tab_picks_by_internal_id_and_hides_linked_records(self):
@@ -83,6 +89,13 @@ class TestValidation:
             assert _load(tab) == []
 
         assert "picker_url" in caplog.text
+
+    def test_a_tab_that_cannot_link_needs_no_picker(self):
+        tab = _tab(can_link=False)
+        for key in ("picker_url", "picker_fields", "delete_url", "save_new_url"):
+            del tab[key]
+
+        assert _load(tab) == [tab]
 
     def test_one_bad_tab_does_not_hide_the_good_one(self):
         bad = _tab(id="bad", columns=[])
