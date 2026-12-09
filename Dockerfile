@@ -26,7 +26,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 FROM base AS test
 
-# The [test] extra (pytest, pytest-asyncio, httpx, pylint) comes from
+# The [test] extra (pytest, pytest-asyncio, httpx2, pylint) comes from
 # pyproject.toml. src/ and tests/ are bind-mounted by the compose "test"
 # service, so edits are picked up without a rebuild; rebuild only when
 # dependencies change.

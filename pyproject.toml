@@ -38,7 +38,7 @@ test = [
     "pytest",
     "pytest-asyncio",
     "python-dotenv",
-    "httpx",
+    "httpx2",
     "pylint",
     "faker",
 ]
@@ -46,7 +46,7 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "python-dotenv",
-    "httpx",
+    "httpx2",
     "pylint",
     "faker",
 ]
