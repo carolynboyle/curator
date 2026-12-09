@@ -47,3 +47,10 @@ columns (County, Year) on narrow screens.
 
 Also on touch: double-click is unreliable, so nothing should be reachable only
 by double-click.
+
+Status column (added 2026-12-09): the Status column in the Records grid is far
+wider than its content ("active", "needs_review") and takes space the Subject
+column needs. Narrow it first, since it is the cheapest gain on small screens.
+Longer term, show Status as a single capital letter (A, N, E...) with a
+lookup table supplying the letter and the full word as a tooltip; that belongs
+to the prettifying stage.
